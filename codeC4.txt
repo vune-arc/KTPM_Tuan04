@@ -1,0 +1,377 @@
+workspace "E-Commerce Platform - Microkernel Architecture" "He thong ban hang theo kien truc Microkernel (Core + Plugin Registry)" {
+
+
+model {
+
+    // =====================
+    // ACTORS
+    // =====================
+    customer = person "Customer" "Mua san pham tren website"
+    seller = person "Seller" "Dang san pham va quan ly don hang"
+    admin = person "Admin" "Quan tri he thong va plugin"
+    pluginDev = person "Plugin Developer" "Phat trien plugin moi"
+
+    // =====================
+    // SYSTEM
+    // =====================
+    ecommerceSystem = softwareSystem "E-Commerce Platform" "He thong thuong mai dien tu su dung Microkernel Architecture" {
+
+        // =====================
+        // CONTAINERS
+        // =====================
+        webApp = container "Web Application" "Giao dien mua hang va quan tri" "React / HTML / CSS" "WebApp"
+
+        coreSystem = container "Core System (Microkernel)" "Quan ly logic chinh va plugin registry" "Node.js" "Core" {
+
+            // =====================
+            // COMPONENTS
+            // =====================
+            coreAPI = component "Core API" "REST API chinh cua he thong" "Express Router"
+
+            userService = component "User Service" "Dang ky, dang nhap, quan ly user" "Service"
+            productService = component "Product Service" "CRUD san pham" "Service"
+            orderService = component "Order Service" "Xu ly don hang" "Service"
+
+            pluginRegistry = component "Plugin Registry" "Dang ky va goi plugin" "Registry"
+
+            pluginAPI = component "Plugin API Interface" "Interface cho plugin giao tiep voi core" "Interface"
+        }
+
+        paymentPlugin = container "Payment Plugin" "Plugin xu ly thanh toan online" "Node.js Module" "Plugin" {
+
+            paymentHandler = component "Payment Handler" "Xu ly hook thanh toan" "Hook Handler"
+            paymentRepo = component "Payment Repository" "Luu giao dich thanh toan" "Repository"
+        }
+
+        shippingPlugin = container "Shipping Plugin" "Plugin tinh phi va xu ly giao hang" "Node.js Module" "Plugin" {
+
+            shippingHandler = component "Shipping Handler" "Tinh phi van chuyen" "Hook Handler"
+            shippingRepo = component "Shipping Repository" "Luu thong tin giao hang" "Repository"
+        }
+
+        recommendationPlugin = container "Recommendation Plugin" "Plugin goi y san pham cho user" "Node.js Module" "Plugin" {
+
+            recHandler = component "Recommendation Handler" "Phan tich lich su mua hang" "Hook Handler"
+            recRepo = component "Recommendation Repository" "Luu du lieu goi y" "Repository"
+        }
+
+        database = container "Database" "Luu du lieu user, product, order va plugin data" "PostgreSQL" "Database"
+    }
+
+    // =====================
+    // RELATIONSHIPS - SYSTEM LEVEL
+    // =====================
+    customer -> ecommerceSystem "Mua san pham"
+    seller -> ecommerceSystem "Quan ly san pham"
+    admin -> ecommerceSystem "Quan tri he thong"
+    pluginDev -> ecommerceSystem "Deploy plugin"
+
+    // =====================
+    // RELATIONSHIPS - CONTAINER LEVEL
+    // =====================
+    customer -> webApp "Truy cap website" "HTTPS"
+    seller -> webApp "Dang san pham" "HTTPS"
+    admin -> webApp "Quan tri dashboard" "HTTPS"
+
+    webApp -> coreSystem "Goi REST API" "JSON/HTTPS"
+
+    coreSystem -> paymentPlugin "Trigger Payment Hook" "Plugin API"
+    coreSystem -> shippingPlugin "Trigger Shipping Hook" "Plugin API"
+    coreSystem -> recommendationPlugin "Trigger Recommendation Hook" "Plugin API"
+
+    coreSystem -> database "Luu du lieu core" "SQL"
+    paymentPlugin -> database "Luu giao dich thanh toan" "SQL"
+    shippingPlugin -> database "Luu thong tin giao hang" "SQL"
+    recommendationPlugin -> database "Luu du lieu goi y" "SQL"
+
+    // =====================
+    // RELATIONSHIPS - COMPONENT LEVEL
+    // =====================
+    coreAPI -> userService "Xu ly request user"
+    coreAPI -> productService "Xu ly request product"
+    coreAPI -> orderService "Xu ly request order"
+
+    coreAPI -> pluginRegistry "Kich hoat plugin"
+
+    orderService -> pluginRegistry "Trigger OrderCreated Hook"
+    productService -> pluginRegistry "Trigger ProductViewed Hook"
+
+    pluginRegistry -> pluginAPI "Giao tiep plugin qua interface"
+
+    pluginAPI -> paymentHandler "Dispatch Payment Hook"
+    pluginAPI -> shippingHandler "Dispatch Shipping Hook"
+    pluginAPI -> recHandler "Dispatch Recommendation Hook"
+
+    paymentHandler -> paymentRepo "Luu giao dich"
+    shippingHandler -> shippingRepo "Luu thong tin ship"
+    recHandler -> recRepo "Doc du lieu goi y"
+
+    paymentRepo -> database "SQL"
+    shippingRepo -> database "SQL"
+    recRepo -> database "SQL"
+}
+
+views {
+
+    // =====================
+    // C4 LEVEL 1
+    // =====================
+    systemContext ecommerceSystem "Level1_SystemContext" {
+        include *
+        autoLayout tb
+    }
+
+    // =====================
+    // C4 LEVEL 2
+    // =====================
+    container ecommerceSystem "Level2_Containers" {
+        include *
+        autoLayout tb
+    }
+
+    // =====================
+    // C4 LEVEL 3
+    // =====================
+    component coreSystem "Level3_CoreSystem" {
+        include *
+        autoLayout tb
+    }
+
+    component paymentPlugin "Level3_PaymentPlugin" {
+        include *
+        autoLayout tb
+    }
+
+    component shippingPlugin "Level3_ShippingPlugin" {
+        include *
+        autoLayout tb
+    }
+
+    component recommendationPlugin "Level3_RecommendationPlugin" {
+        include *
+        autoLayout tb
+    }
+
+    // =====================
+    // STYLES
+    // =====================
+    styles {
+
+        element "Person" {
+            shape Person
+            background #D3D1C7
+            color #2C2C2A
+        }
+
+        element "WebApp" {
+            shape WebBrowser
+            background #E6F1FB
+            color #042C53
+        }
+
+        element "Core" {
+            shape RoundedBox
+            background #EEEDFE
+            color #26215C
+        }
+
+        element "Plugin" {
+            shape RoundedBox
+            background #F1EFE8
+            border Dashed
+            color #2C2C2A
+        }
+
+        element "Database" {
+            shape Cylinder
+            background #FAEEDA
+            color #412402
+        }
+
+        element "Registry" {
+            shape RoundedBox
+            background #FAECE7
+        }
+
+        element "Interface" {
+            shape RoundedBox
+            border Dashed
+            background #E1F5EE
+        }
+
+    }
+}
+
+
+}
+
+//////////////////////
+
+
+workspace "E-Commerce System - Layered Architecture" "He thong ban hang theo kien truc phan tang (Layered Architecture)" {
+
+model {
+
+    // =====================
+    // ACTORS
+    // =====================
+    customer = person "Customer" "Mua san pham tren website"
+    seller = person "Seller" "Dang san pham va quan ly don hang"
+    admin = person "Admin" "Quan tri he thong"
+
+    paymentGateway = softwareSystem "Payment Gateway" "He thong thanh toan ben ngoai" "External"
+
+    // =====================
+    // SYSTEM
+    // =====================
+    ecommerceSystem = softwareSystem "E-Commerce System" "He thong thuong mai dien tu theo Layered Architecture" {
+
+        // =====================
+        // CONTAINERS
+        // =====================
+        webApp = container "Presentation Layer" "Giao dien mua hang va admin dashboard" "React / HTML / CSS" "WebApp"
+
+        apiLayer = container "API Layer" "Nhan HTTP request va dinh tuyen API" "Node.js / Express REST API" "API"
+
+        businessLayer = container "Business Logic Layer" "Xu ly logic san pham, don hang, thanh toan" "Node.js Services" "Service" {
+
+            // COMPONENTS
+            userService = component "UserService" "Dang ky, dang nhap, quan ly user" "Service Class"
+            productService = component "ProductService" "CRUD san pham" "Service Class"
+            orderService = component "OrderService" "Xu ly don hang" "Service Class"
+            paymentService = component "PaymentService" "Xu ly thanh toan don hang" "Service Class"
+
+            eventBus = component "EventBus" "Publish/Subscribe su kien noi bo" "Internal Event Bus"
+
+            inventoryModule = component "Inventory Module" "Cap nhat ton kho khi dat hang" "Module"
+            notificationModule = component "Notification Module" "Gui thong bao khi co don hang" "Module"
+        }
+
+        dataLayer = container "Data Access Layer" "Repository pattern va ORM" "TypeORM / Prisma" "DataAccess"
+
+        database = container "Database" "Luu du lieu user, product, order, payment" "PostgreSQL" "Database"
+    }
+
+    // =====================
+    // RELATIONSHIPS LEVEL 1
+    // =====================
+    customer -> ecommerceSystem "Mua san pham"
+    seller -> ecommerceSystem "Quan ly san pham"
+    admin -> ecommerceSystem "Quan tri he thong"
+
+    ecommerceSystem -> paymentGateway "Xu ly thanh toan"
+
+    // =====================
+    // RELATIONSHIPS LEVEL 2
+    // =====================
+    customer -> webApp "Truy cap website" "HTTPS"
+    seller -> webApp "Quan ly san pham" "HTTPS"
+    admin -> webApp "Admin dashboard" "HTTPS"
+
+    webApp -> apiLayer "Goi REST API" "JSON/HTTPS"
+
+    apiLayer -> businessLayer "Goi service xu ly"
+
+    businessLayer -> dataLayer "Truy van du lieu"
+
+    dataLayer -> database "Doc/ghi du lieu" "SQL"
+
+    paymentService -> paymentGateway "Thanh toan online"
+
+    // =====================
+    // RELATIONSHIPS LEVEL 3
+    // =====================
+    apiLayer -> userService "Xu ly request user"
+    apiLayer -> productService "Xu ly request product"
+    apiLayer -> orderService "Xu ly request order"
+    apiLayer -> paymentService "Xu ly request payment"
+
+    orderService -> eventBus "Publish OrderCreated event"
+
+    eventBus -> inventoryModule "Update stock"
+    eventBus -> notificationModule "Send order notification"
+
+    inventoryModule -> dataLayer "Cap nhat ton kho"
+    notificationModule -> dataLayer "Luu thong bao"
+}
+
+views {
+
+    // C4 LEVEL 1
+    systemContext ecommerceSystem "Level1_SystemContext" {
+        include *
+        autoLayout tb
+    }
+
+    // C4 LEVEL 2
+    container ecommerceSystem "Level2_Containers" {
+        include *
+        autoLayout tb
+    }
+
+    // C4 LEVEL 3
+    component businessLayer "Level3_Components" {
+        include *
+        autoLayout tb
+    }
+
+    styles {
+
+    element "Person" {
+        shape Person
+        background #1976D2
+        color #FFFFFF
+    }
+
+    element "External" {
+        shape RoundedBox
+        background #FFE0B2
+        color #E65100
+    }
+
+    element "WebApp" {
+        shape WebBrowser
+        background #E3F2FD
+        color #0D47A1
+    }
+
+    element "API" {
+        shape RoundedBox
+        background #E0F7FA
+        color #006064
+    }
+
+    element "Service" {
+        shape RoundedBox
+        background #F3E5F5
+        color #4A148C
+    }
+
+    element "DataAccess" {
+        shape RoundedBox
+        background #ECEFF1
+        color #263238
+    }
+
+    element "Database" {
+        shape Cylinder
+        background #FFF3E0
+        color #BF360C
+    }
+
+    element "Service Class" {
+        shape Component
+        background #EDE7F6
+        color #311B92
+    }
+
+    element "Internal Event Bus" {
+        shape Pipe
+        background #E8F5E9
+        color #1B5E20
+    }
+}
+}
+
+
+}
